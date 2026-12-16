@@ -114,8 +114,8 @@ export function packRecovery(store, { mode = 'wip', cwd = '', query = '', limit 
   if (!kept.length) {
     return { mode: kind, rows: [], text: '记忆库里还没有可打包的现场。', chars: 0, dropped: 0, mismatched: 0 }
   }
-  lines.push('（要继续的话，按上面的原话 recall，或 memory action=recall 查相关条目。）')
-  lines.push('（以上为参考原话，未计入真实使用；实际采用哪条，用 memory action=used 标记。）')
+  lines.push('（要继续的话，按上面的原话 recall，或 memory_llm action=recall 查相关条目。）')
+  lines.push('（以上为参考原话，未计入真实使用；实际采用哪条，用 memory_llm action=used 标记。）')
   const text = lines.join('\n')
   return { mode: kind, rows: kept.map((r) => r.it), text, chars: text.length, dropped, mismatched }
 }

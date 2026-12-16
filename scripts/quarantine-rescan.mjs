@@ -1,7 +1,7 @@
 // 修复一次“手动补扫绕过闸门”造成的历史提取物回灌：
 // 先做一致性备份，再把当前活动条目转入脱敏隔离区，不重复投递收件箱。
-// 用法：node scripts/quarantine-rescan.mjs           （只读预演）
-//       node scripts/quarantine-rescan.mjs --apply   （备份后执行）
+// 用法：node scripts/quarantine-rescan.mjs [--cwd=工作区路径]           （只读预演）
+//       node scripts/quarantine-rescan.mjs --apply [--cwd=工作区路径]   （备份后执行）
 import { backup } from 'node:sqlite'
 import { existsSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -10,8 +10,8 @@ import { openStore, workspaceSlug } from '../src/store.js'
 import { redact, sensitiveKinds } from '../src/redact.js'
 
 const APPLY = process.argv.includes('--apply')
-const PROFILE = 'C:/Users/wen13/.dsh/profiles/desktop'
-const DIR = join(homedir(), '.dsh', 'plugins-data', 'memory-starmap', workspaceSlug(PROFILE))
+const PROFILE = process.argv.find((a) => a.startsWith('--cwd='))?.slice(6) || process.cwd()
+const DIR = join(homedir(), '.dsh', 'plugins-data', 'memory-starmap-llm', workspaceSlug(PROFILE))
 const DB = join(DIR, 'memory.sqlite')
 const STAMP = new Date().toISOString().replace(/[:.]/g, '-')
 const BACKUP = join(DIR, `rescan-backup-${STAMP}.sqlite`)

@@ -1,7 +1,7 @@
 {
-  "name": "dsh-memory-starmap",
+  "name": "dsh-memory-starmap-llm",
   "version": "0.1.0",
-  "description": "本地记忆星图：把 dsh 会话与知识沉淀成可交互星图（关系看结构 / 银河看时间），判密级、贴标签、算时效、只整理不删除。",
+  "description": "本地记忆星图（模型语义抽取版）：用当前配置的 LLM 从会话中提炼长期记忆，沉淀成可交互星图，判密级、贴标签、算时效、只整理不删除。",
   "license": "MIT",
   "private": true,
   "type": "module",

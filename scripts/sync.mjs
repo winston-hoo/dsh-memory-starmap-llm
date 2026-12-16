@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const profile = process.argv[2] || 'web'
-const target = join(homedir(), '.dsh', 'profiles', profile, 'node_modules', 'dsh-memory-starmap')
+const target = join(homedir(), '.dsh', 'profiles', profile, 'node_modules', 'dsh-memory-starmap-llm')
 
 if (!existsSync(target)) {
   console.error(`未安装到 profile "${profile}"：${target}`)

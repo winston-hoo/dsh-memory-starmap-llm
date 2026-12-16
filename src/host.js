@@ -17,10 +17,10 @@ import { redact } from './redact.js'
 import { createLlmExtractor } from './llm.js'
 import { createDistiller } from './distill.js'
 
-export const name = 'memory-starmap'
+export const name = 'memory-starmap-llm'
 export const inject = ['webServer']
 
-const PREFIX = '/starmap/api'
+const PREFIX = '/starmap-llm/api'
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 const LAYOUT_TTL = 5 * 60 * 1000
 
@@ -253,7 +253,7 @@ export function apply(ctx, config = {}) {
     return store
   }
 
-  const log = (message, detail) => { try { console.warn('[memory-starmap]', message, detail ?? '') } catch {} }
+  const log = (message, detail) => { try { console.warn('[memory-starmap-llm]', message, detail ?? '') } catch {} }
   // 语义抽取器只做一件事：把对话交给当前配置的 LLM，返回结构化候选。
   const extractor = createLlmExtractor({ ctx, getConfig: () => cfg, log })
   const distiller = createDistiller({ ctx, getStore, getConfig: () => cfg, extractor, log })
@@ -275,12 +275,12 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => () => {
     try { distiller.cancel() } catch {}
     try { sweeper.dispose() } catch {}
-  }, 'memory-starmap: timers')
+  }, 'memory-starmap-llm: timers')
 
   ctx.effect(() => () => {
     try { store?.close() } catch {}
     store = null
-  }, 'memory-starmap: close store')
+  }, 'memory-starmap-llm: close store')
 
   // ---- 模型工具：有 tools 服务才注册，没有也不影响面板 ----
   const service = (key) => {
@@ -294,7 +294,7 @@ export function apply(ctx, config = {}) {
       cfg,
       // 索引由 store 全权维护；这里只把它交给检索入口，保证运行时真的走 BM25。
       getIndex: () => getStore().index,
-    }), 'memory-starmap: tools')
+    }), 'memory-starmap-llm: tools')
   }
 
   // ---- 系统提示：教模型什么时候记、什么时候查 ----
@@ -302,7 +302,7 @@ export function apply(ctx, config = {}) {
   if (promptSvc) {
     const addSection = promptSvc.section || promptSvc.context
     if (typeof addSection === 'function') {
-      ctx.effect(() => addSection.call(promptSvc, { name: 'memory-starmap', order: 910, text: SYSTEM_PROMPT }), 'memory-starmap: prompt')
+      ctx.effect(() => addSection.call(promptSvc, { name: 'memory-starmap-llm', order: 910, text: SYSTEM_PROMPT }), 'memory-starmap-llm: prompt')
     }
   }
 
@@ -310,7 +310,7 @@ export function apply(ctx, config = {}) {
     kind: 'exact',
     path: PREFIX + path,
     handler: (req, res) => guard(req, res, run),
-  }), `memory-starmap: ${path}`)
+  }), `memory-starmap-llm: ${path}`)
 
   // 状态：面板首屏先问这个，知道库在哪、有多少条
   route('/state', async () => {
@@ -326,8 +326,8 @@ export function apply(ctx, config = {}) {
       tools: Boolean(toolsSvc && typeof toolsSvc.register === 'function'),
       toolNames: (() => {
         try {
-          // memory 是统一入口，与三个兼容薄壳一起报——少报它，Agent 就不知道能 action=recover
-          return ['memory', 'memory_write', 'memory_recall', 'memory_forget'].filter((n) => Boolean(toolsSvc?.get?.(n)))
+          // memory_llm 是统一入口，与三个兼容薄壳一起报——少报它，Agent 就不知道能 action=recover
+          return ['memory_llm', 'memory_llm_write', 'memory_llm_recall', 'memory_llm_forget'].filter((n) => Boolean(toolsSvc?.get?.(n)))
         } catch { return [] }
       })(),
       prompt: Boolean(promptSvc),
@@ -657,7 +657,7 @@ export function apply(ctx, config = {}) {
     return { ok: true, message: `导入 ${added} 条，跳过 ${skipped} 条`, added, skipped }
   })
 
-  // 压缩恢复：面板「恢复包」页用，和 memory action=recover 同一套逻辑
+  // 压缩恢复：面板「恢复包」页用，和 memory_llm action=recover 同一套逻辑
   route('/recover', async (req) => {
     const q = queryOf(req)
     const packet = packRecovery(getStore(), {

@@ -37,7 +37,7 @@ test('一个词都不沾的噪声挤不进召回榜', async () => {
 
   const tools = makeTools()
   registerTools(tools, { getStore: () => store, getCwd: () => CWD, cfg: { defaultSecrecy: 1 } })
-  const hit = await tools.registry.get('memory_recall').execute({ query: '项目 技术选型' })
+  const hit = await tools.registry.get('memory_llm_recall').execute({ query: '项目 技术选型' })
 
   const ids = hit.items.map((x) => x.id)
   assert.ok(ids.includes(strong.id), '强匹配应该在榜上')
@@ -57,7 +57,7 @@ test('沾了一个真词但没到门槛的，排在强命中后面并标 [宽松
 
   const tools = makeTools()
   registerTools(tools, { getStore: () => store, getCwd: () => CWD, cfg: { defaultSecrecy: 1 } })
-  const hit = await tools.registry.get('memory_recall').execute({ query: '项目 技术选型' })
+  const hit = await tools.registry.get('memory_llm_recall').execute({ query: '项目 技术选型' })
   const ids = hit.items.map((x) => x.id)
   assert.ok(ids.includes(half.id), '沾一个词的应该作为宽松匹配补进来')
   assert.ok(!ids.includes(noise.id), '零命中的不许补')
@@ -72,7 +72,7 @@ test('强匹配排序在弱匹配之前', async () => {
 
   const tools = makeTools()
   registerTools(tools, { getStore: () => store, getCwd: () => CWD, cfg: { defaultSecrecy: 1 } })
-  const hit = await tools.registry.get('memory_recall').execute({ query: '召回 关键词 命中率' })
+  const hit = await tools.registry.get('memory_llm_recall').execute({ query: '召回 关键词 命中率' })
   assert.equal(hit.items[0]?.id, a.id)
 })
 
@@ -86,14 +86,14 @@ test('一条强匹配都没有时宽松兜底，但只兜真正沾边的', async
 
   const tools = makeTools()
   registerTools(tools, { getStore: () => store, getCwd: () => CWD, cfg: { defaultSecrecy: 1 } })
-  const hit = await tools.registry.get('memory_recall').execute({ query: '项目 技术选型 架构' })
+  const hit = await tools.registry.get('memory_llm_recall').execute({ query: '项目 技术选型 架构' })
   assert.ok(hit.items.length >= 1, '兜底应该给出那条沾边的')
   assert.equal(hit.items.length, 1, '完全不沾边的不许进兜底')
   assert.match(hit.text, /宽松匹配/, '要明确告诉模型这批不可靠')
   assert.ok(hit.items.every((x) => x.coverage <= 0.34 + 1e-9), '兜底条目的覆盖率不会到强匹配档')
 
   // 一个词都不沾：宁可空，也不要塞一堆无关的
-  const empty = await tools.registry.get('memory_recall').execute({ query: '量子力学 薛定谔方程' })
+  const empty = await tools.registry.get('memory_llm_recall').execute({ query: '量子力学 薛定谔方程' })
   assert.equal(empty.items.length, 0, '零相关时应该返回空')
   assert.match(empty.text, /没有/)
 })
@@ -106,12 +106,12 @@ test('休眠的低价值条目不自动召回，人工唤醒后恢复可召回',
 
   const tools = makeTools()
   registerTools(tools, { getStore: () => store, getCwd: () => CWD, cfg: { defaultSecrecy: 1 } })
-  const recall = tools.registry.get('memory_recall')
+  const recall = tools.registry.get('memory_llm_recall')
   const hit = await recall.execute({ query: '出站节流器 429' })
   assert.ok(!hit.items.some((x) => x.id === slept.id), '已休眠的低价值条目不再自动占召回预算')
   assert.ok(store.get(slept.id).dormantAt > 0, '只读召回不会唤醒')
   assert.equal(store.get(slept.id).hits || 0, 0, '召回不计使用')
-  await tools.registry.get('memory_forget').execute({ id: slept.id, restore: true })
+  await tools.registry.get('memory_llm_forget').execute({ id: slept.id, restore: true })
   const again = await recall.execute({ query: '出站节流器 429' })
   assert.ok(again.items.some((x) => x.id === slept.id), '唤醒后恢复可召回')
   assert.equal(store.get(slept.id).hits || 0, 0, '唤醒本身也不虚增使用')
@@ -125,7 +125,7 @@ test('按锚点里的项目名能召回', async () => {
 
   const tools = makeTools()
   registerTools(tools, { getStore: () => store, getCwd: () => CWD, cfg: { defaultSecrecy: 1 } })
-  const hit = await tools.registry.get('memory_recall').execute({ query: 'youting' })
+  const hit = await tools.registry.get('memory_llm_recall').execute({ query: 'youting' })
   assert.ok(hit.items.some((x) => x.id === item.id))
   assert.equal(hit.items[0].context, 'youting · 主管理员字段')
 })

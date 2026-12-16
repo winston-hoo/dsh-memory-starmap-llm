@@ -154,7 +154,7 @@ export function createAutoCapture({ ctx, getStore, cfg, extractor = null, onCapt
       timers.clear()
       buffers.clear()
     }
-  }, 'memory-starmap: autocapture')
+  }, 'memory-starmap-llm: autocapture')
 
   return {
     stats: () => ({ ...counters, buffered: buffers.size, enabled: Boolean(cfg.autoCapture) }),

@@ -15,15 +15,15 @@ function makeTools() {
   }
 }
 
-test('memory_write 入库并判级', async () => {
+test('memory_llm_write 入库并判级', async () => {
   const cwd = 'D:/__starmap_tool_test__'
   const store = openStore(cwd)
   store.replaceAll([])
   const tools = makeTools()
   registerTools(tools, { getStore: () => store, getCwd: () => cwd, cfg: { defaultSecrecy: 1 } })
 
-  const write = tools.registry.get('memory_write')
-  assert.ok(write, 'memory_write 已注册')
+  const write = tools.registry.get('memory_llm_write')
+  assert.ok(write, 'memory_llm_write 已注册')
 
   const r1 = await write.execute({ text: '我在做 asset-warning-system，用 Spring Boot + Vue3' })
   assert.equal(r1.ok, true)
@@ -43,19 +43,19 @@ test('memory_write 入库并判级', async () => {
   await assert.rejects(() => write.execute({ text: '   ' }), /不能为空/)
 })
 
-test('memory_recall 是只读的，默认排除 L3；只有显式 used 才累计使用', async () => {
+test('memory_llm_recall 是只读的，默认排除 L3；只有显式 used 才累计使用', async () => {
   const cwd = 'D:/__starmap_tool_test__'
   const store = openStore(cwd)
   store.replaceAll([])
   const tools = makeTools()
   registerTools(tools, { getStore: () => store, getCwd: () => cwd, cfg: { defaultSecrecy: 1 } })
 
-  const write = tools.registry.get('memory_write')
+  const write = tools.registry.get('memory_llm_write')
   await write.execute({ text: '停车场平台不要迁移 React，测试不足风险太大', region: 'knowledge', tags: ['park_platform'] })
   await write.execute({ text: '关山灯写到第十一卷了，男主陈牧云守护铁门关', region: 'core' })
   await write.execute({ text: '我的密码是 hunter2，别外传' })
 
-  const recall = tools.registry.get('memory_recall')
+  const recall = tools.registry.get('memory_llm_recall')
   const hit = await recall.execute({ query: '停车场 React 迁移' })
   assert.equal(hit.ok, true)
   assert.ok(hit.items.length >= 1, '应召回停车场相关')
@@ -70,7 +70,7 @@ test('memory_recall 是只读的，默认排除 L3；只有显式 used 才累计
   assert.equal(before.hits || 0, 0, '召回不等于采用，不改 hits')
   const again = store.all().find((x) => x.id === before.id)
   assert.equal(again.hits || 0, 0)
-  const used = await tools.registry.get('memory').execute({ action: 'used', ids: [before.id] })
+  const used = await tools.registry.get('memory_llm').execute({ action: 'used', ids: [before.id] })
   assert.ok(used.updated.includes(before.id))
   const after = store.get(before.id)
   assert.ok(after.lastHit > 0)
@@ -78,15 +78,16 @@ test('memory_recall 是只读的，默认排除 L3；只有显式 used 才累计
   assert.ok(after.hitDays >= 1)
 })
 
-test('memory_forget 只休眠/归档，不删除', async () => {  const cwd = 'D:/__starmap_tool_test__'
+test('memory_llm_forget 只休眠/归档，不删除', async () => {
+  const cwd = 'D:/__starmap_tool_test__'
   const store = openStore(cwd)
   store.replaceAll([])
   const tools = makeTools()
   registerTools(tools, { getStore: () => store, getCwd: () => cwd, cfg: { defaultSecrecy: 1 } })
 
-  const write = tools.registry.get('memory_write')
+  const write = tools.registry.get('memory_llm_write')
   const item = await write.execute({ text: '这周先把星图的时间视图做出来' })
-  const forget = tools.registry.get('memory_forget')
+  const forget = tools.registry.get('memory_llm_forget')
 
   const slept = await forget.execute({ id: item.id, mode: 'sleep', reason: '做完了' })
   assert.equal(slept.ok, true)
@@ -111,7 +112,7 @@ test('写记忆时带锚点，召回结果里能看见出处', async () => {
   const tools = makeTools()
   registerTools(tools, { getStore: () => store, getCwd: () => cwd, cfg: { defaultSecrecy: 1 } })
 
-  const write = tools.registry.get('memory_write')
+  const write = tools.registry.get('memory_llm_write')
   const r = await write.execute({
     text: '物业管理员页面要新增主管理员字段，权限按园区隔离',
     context: 'youting · 主管理员字段',
@@ -124,7 +125,7 @@ test('写记忆时带锚点，召回结果里能看见出处', async () => {
   const r2 = await write.execute({ text: '这个后台用的是 Vue3 加 Element Plus' })
   assert.equal(store.get(r2.id).context, 'youting')
 
-  const recall = tools.registry.get('memory_recall')
+  const recall = tools.registry.get('memory_llm_recall')
   const hit = await recall.execute({ query: '主管理员字段 权限' })
   assert.ok(hit.items.length >= 1)
   assert.equal(hit.items[0].context, 'youting · 主管理员字段')

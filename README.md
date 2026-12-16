@@ -1,13 +1,15 @@
-# dsh-memory-starmap
+# dsh-memory-starmap-llm
+
+> 记忆星图的**模型语义抽取版**，独立仓库：<https://github.com/winston-hoo/dsh-memory-starmap-llm>。规则抽取版保留在 <https://github.com/winston-hoo/dsh-memory-starmap>，两个插件使用不同的包名、工具名、接口前缀和数据目录，可以在同一台机器上并存。
 
 把 dsh 的会话与知识，在本机沉淀成一条条「盖过章的记忆」，再用星图看得见、点得开、改得动。
 
-- 零外联：库只在本机（SQLite），面板只读本地接口
+- 数据留在本机：记忆库是本机 SQLite，面板只读本地接口；记忆抽取调用 DSH 当前配置的模型，若使用云端模型，会话文本会按 DSH 的模型配置提交给对应提供方
 - 判级：密级 L0–L3、保留期 6 档、分区 4 类、重要度、标签
 - 盖章：入库前一次算定，`stamp.hash` 防篡改、防重复导入
 - 时效：亮度按艾宾浩斯衰减，到期只标「当时」，不删除
 - 只整理：休眠 / 归档两级迁移，彻底删除只有面板一条显式路径
-- **四件套**：`memory` / `memory_forget` / `memory_recall` / `memory_write`，工具描述压到 542 token
+- **四件套**：`memory_llm` / `memory_llm_forget` / `memory_llm_recall` / `memory_llm_write`，工具描述压到 542 token
 - **压缩可恢复**：上下文被压掉后，`action=recover` 把「在做的 / 约束 / 定论」原话捞回来
 
 ## 进度（P0–P7 全部完成）
@@ -39,12 +41,12 @@
 
 | 工具 | 何时被调用 | 行为 |
 |---|---|---|
-| `memory` `action=write` | 用户说「记住 / 以后都」、交代长期约束 | 判级 → 盖章 → 入库 |
-| `memory` `action=recall` / `memory_recall` | 新任务开始、需要偏好或背景、用户提「之前说过」 | 关键词 + 亮度 + 重要度加权，默认排除 L3，命中即强化 |
-| `memory` `action=get` | 要看某条全文 | 返回脱敏后的正文，L3 打码 |
-| `memory` `action=recover` | **上下文刚被压缩、或接手别人做到一半的活** | 打一份 1800 字以内的现场包（三档） |
-| `memory` `action=forget` / `memory_forget` | 用户说「别记了」、或事实被推翻 | 只转休眠 / 归档 / 标记被推翻，**不删除** |
-| `memory` `action=stats` | 想知道库里有多少、L3 几条 | 计数 + 库位置 |
+| `memory_llm` `action=write` | 用户说「记住 / 以后都」、交代长期约束 | 判级 → 盖章 → 入库 |
+| `memory_llm` `action=recall` / `memory_llm_recall` | 新任务开始、需要偏好或背景、用户提「之前说过」 | 关键词 + 亮度 + 重要度加权，默认排除 L3，命中即强化 |
+| `memory_llm` `action=get` | 要看某条全文 | 返回脱敏后的正文，L3 打码 |
+| `memory_llm` `action=recover` | **上下文刚被压缩、或接手别人做到一半的活** | 打一份 1800 字以内的现场包（三档） |
+| `memory_llm` `action=forget` / `memory_llm_forget` | 用户说「别记了」、或事实被推翻 | 只转休眠 / 归档 / 标记被推翻，**不删除** |
+| `memory_llm` `action=stats` | 想知道库里有多少、L3 几条 | 计数 + 库位置 |
 
 ### 恢复包三档（P4）
 
@@ -162,19 +164,19 @@ score = 关键词命中率 × 0.74 + 亮度 × 0.11 + 重要度 × 0.08 + 未过
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/starmap/api/state` | 库位置、统计、工具/提示/会话检索可用性 |
-| GET | `/starmap/api/graph` | 星图数据（stars + layout + edges） |
-| POST | `/starmap/api/scan` | 扫最近 N 个会话 `{limit, preview, scope}` |
-| GET | `/starmap/api/library` | 分页列表 `?page&size&q&region&secrecy&state` |
-| GET | `/starmap/api/memory/get` | 取单条全文 `?id=`（**参数走 query**，`route()` 没有路径参数） |
-| GET | `/starmap/api/recover` | 恢复包 `?mode=wip\|handoff\|origin&q&limit&secret` |
-| GET | `/starmap/api/audit` | 审计列表 `?limit` |
-| POST | `/starmap/api/memory/graph/add` | 加一条 `{text}` |
-| POST | `/starmap/api/memory/graph/update` | 改 `{id, patch}` |
-| POST | `/starmap/api/memory/graph/remove` | 彻底删除 `{id}` |
-| POST | `/starmap/api/library/state` | 休眠/唤醒/归档 `{id, action}` |
-| POST | `/starmap/api/reveal` | 揭示 L3 原文（留审计） |
-| GET | `/starmap/api/export` / POST `/import` | 导出 / 导入 |
+| GET | `/starmap-llm/api/state` | 库位置、统计、工具/提示/会话检索可用性 |
+| GET | `/starmap-llm/api/graph` | 星图数据（stars + layout + edges） |
+| POST | `/starmap-llm/api/scan` | 扫最近 N 个会话 `{limit, preview, scope}` |
+| GET | `/starmap-llm/api/library` | 分页列表 `?page&size&q&region&secrecy&state` |
+| GET | `/starmap-llm/api/memory/get` | 取单条全文 `?id=`（**参数走 query**，`route()` 没有路径参数） |
+| GET | `/starmap-llm/api/recover` | 恢复包 `?mode=wip\|handoff\|origin&q&limit&secret` |
+| GET | `/starmap-llm/api/audit` | 审计列表 `?limit` |
+| POST | `/starmap-llm/api/memory/graph/add` | 加一条 `{text}` |
+| POST | `/starmap-llm/api/memory/graph/update` | 改 `{id, patch}` |
+| POST | `/starmap-llm/api/memory/graph/remove` | 彻底删除 `{id}` |
+| POST | `/starmap-llm/api/library/state` | 休眠/唤醒/归档 `{id, action}` |
+| POST | `/starmap-llm/api/reveal` | 揭示 L3 原文（留审计） |
+| GET | `/starmap-llm/api/export` / POST `/import` | 导出 / 导入 |
 
 ## 评测
 
@@ -202,8 +204,8 @@ npm run bench:save       # 同上，并写 bench/last.json 快照
 ## 安装
 
 ```bash
-# web profile（已装）
-dsh plugin --profile web add file:/path/to/dsh-memory-starmap
+# web profile
+dsh plugin --profile web add file:/path/to/dsh-memory-starmap-llm
 
 # 改完代码后同步（file: 依赖是复制，不感知源码变化）
 node scripts/sync.mjs web
@@ -220,14 +222,14 @@ node scripts/check-client.mjs  # 用假宿主跑一遍 factory + apply
 npm test                       # 工具逻辑单测
 ```
 
-浏览器端必须单文件：`client/client.js` 由 `client/parts/*` 拼成，禁止动态 `import()`、禁止 Node 内置模块。`ModuleLoader.load({ id })` 的 id 必须是**包名** `dsh-memory-starmap`，否则模块会被静默丢弃（踩过一次）。
+浏览器端必须单文件：`client/client.js` 由 `client/parts/*` 拼成，禁止动态 `import()`、禁止 Node 内置模块。`ModuleLoader.load({ id })` 的 id 必须是**包名** `dsh-memory-starmap-llm`，否则模块会被静默丢弃（踩过一次）。
 
 面板 JSX 里三元分支必须写完整（`cond ? h(...) : null`），漏 `: null` 直接 `SyntaxError`。
 
 ## 数据在哪
 
 ```
-~/.dsh/plugins-data/memory-starmap/<cwd-slug>/memory.sqlite
+~/.dsh/plugins-data/memory-starmap-llm/<cwd-slug>/memory.sqlite
 ```
 
 同名目录不同路径不会串库（slug 带 8 位哈希）。删掉整个目录 = 清空该工作区记忆，宿主的会话记录不受影响。
@@ -258,7 +260,7 @@ npm test                       # 工具逻辑单测
 - 系统上下文（`runtime-context` / `time-context`）
 - 聊天插件的 AI 日记、转发格式（`昵称：内容`）、问句、任务指令、代码路径
 
-扫不到东西是正常的——大多数会话本来就没有可长期留存的事实。想记的可以直接在面板「加一颗星」，或让模型 `memory action=write`。
+扫不到东西是正常的——大多数会话本来就没有可长期留存的事实。想记的可以直接在面板「加一颗星」，或让模型 `memory_llm action=write`。
 
 ## 已知限制
 

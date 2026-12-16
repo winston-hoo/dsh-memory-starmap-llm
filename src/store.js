@@ -1,5 +1,5 @@
 // 本地存储：按工作区一本库，SQLite 单文件。不联网、不外传。
-// 目录：~/.dsh/plugins-data/memory-starmap/<workspace-slug>/memory.sqlite
+// 目录：~/.dsh/plugins-data/memory-starmap-llm/<workspace-slug>/memory.sqlite
 //
 // 这一层的职责只有三件：把 json 存稳、把常用查询压到 SQL 里、保证「只整理不删除」。
 // 检索排序不在这里——排序和倒排索引是同一条链（index-db.js + tools.js）。
@@ -12,7 +12,7 @@ import { brightness } from './graph.js'
 import { stateOf } from './item.js'
 import { InvertedIndex } from './index-db.js'
 
-const ROOT = join(homedir(), '.dsh', 'plugins-data', 'memory-starmap')
+const ROOT = join(homedir(), '.dsh', 'plugins-data', 'memory-starmap-llm')
 const SCHEMA = 2
 
 /** 工作区 → 目录名：先规范化再哈希，避免 `D:\x` 与 `D:/x` 被当成两个工作区。 */

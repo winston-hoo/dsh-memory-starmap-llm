@@ -1,7 +1,7 @@
-// dsh-memory-starmap · 浏览器端（单文件，构建产物，勿手改）
+// dsh-memory-starmap-llm · 浏览器端（单文件，构建产物，勿手改）
 // 由 scripts/build-client.mjs 从 client/parts/ 生成。
 window.__ModuleLoader__.load({
-  id: 'dsh-memory-starmap',
+  id: 'dsh-memory-starmap-llm',
   factory: (require) => {
     var module = { exports: {} }
     var exports = module.exports
@@ -9,7 +9,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef, useCallback, useMemo, Fragment } = React
     const h = React.createElement
     const inject = ['slots']
-    const PANEL_ID = 'memory-starmap'
+    const PANEL_ID = 'memory-starmap-llm'
     const StarMapCss = `/* 记忆星图 · 从 dsh-aurabot-qq 面板样式中抽出的最小子集。
    全部选择器都限定在 .aurabot-starmap 下，不会污染宿主项目。 */
 
@@ -2010,7 +2010,7 @@ function GalaxyView({ api, toast }) {
 // 面板：顶部标签（星图 / 记忆库 / 设置）+ 各页。
 // 依赖外层 build 注入：React、h、useState 等、StarMap、StarMapCss。
 
-const API = '/starmap/api'
+const API = '/starmap-llm/api'
 
 const get = (path) => fetch(API + path, { cache: 'no-store' })
   .then((r) => r.json())
@@ -2430,7 +2430,7 @@ function SettingsPage({ toast, onChanged }) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'memory-starmap-' + new Date().toISOString().slice(0, 10) + '.json'
+    a.download = 'memory-starmap-llm-' + new Date().toISOString().slice(0, 10) + '.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 3000)
     toast(`已导出 ${r.items.length} 条`, 'ok')
@@ -2590,7 +2590,7 @@ function Page() {
     toastNode,
     h('div', { className: 'ms-head' },
       h('div', null,
-        h('h2', null, '记忆星图'),
+        h('h2', null, '记忆星图 · 模型版'),
         h('p', null, '把会话与知识沉淀成星：亮的是常想起的，灰的是当时的情形，位置按结构与时间两种看法。')
       ),
       h('div', { className: 'ms-headright' }, h(Tab, {
@@ -2619,7 +2619,7 @@ function SideIcon() {
       
       if (slots === undefined) return
       slots.inject('main', () => slots.register({ name: 'main', key: PANEL_ID }, Page))
-      slots.inject('sidebar.panellist', () => slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 21, label: () => '记忆星图' }, SideIcon))
+      slots.inject('sidebar.panellist', () => slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 22, label: () => '记忆星图 · 模型版' }, SideIcon))
     }
 
     exports.apply = apply

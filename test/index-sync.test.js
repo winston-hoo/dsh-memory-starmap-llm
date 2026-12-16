@@ -78,8 +78,8 @@ test('从 apply() 装配后，工具召回真正走 BM25 索引', async () => {
     const origSearch = store.index.search.bind(store.index)
     store.index.search = (...args) => { searchCalls += 1; return origSearch(...args) }
 
-    const memory = h.registry.get('memory')
-    assert.ok(memory, '统一 memory 工具应已注册')
+    const memory = h.registry.get('memory_llm')
+    assert.ok(memory, '统一 memory_llm 工具应已注册')
 
     const w = await memory.execute({
       action: 'write',

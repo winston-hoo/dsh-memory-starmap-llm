@@ -23,7 +23,7 @@ function defs() {
 }
 
 test('memory 主工具 schema 控制在 900 token 以内', () => {
-  const d = defs().memory
+  const d = defs().memory_llm
   const body = JSON.stringify({ description: d.description, parameters: d.parameters })
   const n = approxTokens(body)
   assert.ok(n <= 900, `schema 肥了：${n} token`)
@@ -36,10 +36,10 @@ test('系统提示控制在 450 token 以内', () => {
 
 test('只注册四件套：memory + 三个兼容壳', () => {
   const names = Object.keys(defs()).sort()
-  assert.deepEqual(names, ['memory', 'memory_forget', 'memory_recall', 'memory_write'])
+  assert.deepEqual(names, ['memory_llm', 'memory_llm_forget', 'memory_llm_recall', 'memory_llm_write'])
 })
 
 test('action 枚举覆盖全部能力，不多不少', () => {
-  const en = defs().memory.parameters.properties.action.enum
+  const en = defs().memory_llm.parameters.properties.action.enum
   assert.deepEqual(en.sort(), ['forget', 'get', 'inbox', 'recall', 'recover', 'resolve', 'stats', 'used', 'write'].sort())
 })

@@ -118,7 +118,7 @@ async function callOnce(llm, selection, { system, user, maxTokens, purpose, sess
   const handle = await llm.prepareCall(config, signal)
   const messages = [{
     id: randomUUID(), role: 'user', content: [{ type: 'text', text: user }],
-    source: { kind: 'memory-starmap' },
+    source: { kind: 'memory-starmap-llm' },
   }]
   let text = '', finish = null, usage = null
   const stream = handle.stream({
@@ -191,7 +191,7 @@ export function createLlmExtractor({ ctx, getConfig = () => ({}), log = () => {}
         const res = await callOnce(llm, selection, {
           system: SYSTEM_PROMPT,
           user: `以下是待抽取的对话转录：\n\n${transcript}`,
-          maxTokens, purpose: 'memory-starmap-distill', sessionId, signal: callSignal,
+          maxTokens, purpose: 'memory-starmap-llm-distill', sessionId, signal: callSignal,
         })
         const memories = normalizeMemories(parseModelJson(res.text))
         return { memories, usage: res.usage, resolved: res.resolved, attempts: attempt + 1 }

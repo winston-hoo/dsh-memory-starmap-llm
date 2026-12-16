@@ -1,7 +1,7 @@
 // P0：给旧库做一致性备份，并把旧版无闸门自动捕获的历史条目移出星图。
 // 原库封存在备份里；库内按「只整理不删除」保留脱敏隔离区，可人工审阅的条目投递收件箱。
-// 用法：node scripts/p0-clean.mjs            （只读预演）
-//       node scripts/p0-clean.mjs --apply    （备份后执行）
+// 用法：node scripts/p0-clean.mjs [--cwd=工作区路径]            （只读预演）
+//       node scripts/p0-clean.mjs --apply [--cwd=工作区路径]    （备份后执行）
 import { backup } from 'node:sqlite'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -10,8 +10,8 @@ import { openStore, workspaceSlug } from '../src/store.js'
 import { redact, sensitiveKinds } from '../src/redact.js'
 
 const APPLY = process.argv.includes('--apply')
-const PROFILE = 'C:/Users/wen13/.dsh/profiles/desktop'
-const ROOT = join(homedir(), '.dsh', 'plugins-data', 'memory-starmap')
+const PROFILE = process.argv.find((a) => a.startsWith('--cwd='))?.slice(6) || process.cwd()
+const ROOT = join(homedir(), '.dsh', 'plugins-data', 'memory-starmap-llm')
 const DIR = join(ROOT, workspaceSlug(PROFILE))
 const DB = join(DIR, 'memory.sqlite')
 const STAMP = new Date().toISOString().replace(/[:.]/g, '-')

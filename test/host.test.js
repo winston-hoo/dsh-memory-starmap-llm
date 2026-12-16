@@ -59,23 +59,23 @@ test('宿主工具与面板 API 全链路：写入、只读召回、人工采用
 
   apply(ctx, { autoCapture: false, sweepEnabled: false, cloudExtract: false })
   try {
-    for (const toolName of ['memory', 'memory_write', 'memory_recall', 'memory_forget']) {
+    for (const toolName of ['memory_llm', 'memory_llm_write', 'memory_llm_recall', 'memory_llm_forget']) {
       assert.ok(defs.has(toolName), `应注册工具 ${toolName}`)
     }
     assert.equal(prompts.length, 1)
-    const api = (path) => routes.get('/starmap/api' + path)
-    const get = (path, query = '') => responseReader(api(path), { url: '/starmap/api' + path + query })
+    const api = (path) => routes.get('/starmap-llm/api' + path)
+    const get = (path, query = '') => responseReader(api(path), { url: '/starmap-llm/api' + path + query })
     const post = (path, body) => responseReader(api(path), { method: 'POST', body })
 
     const state = await get('/state')
     assert.equal(state.status, 200)
     assert.equal(state.json.ok, true)
     assert.equal(state.json.tools, true)
-    assert.deepEqual(state.json.toolNames, ['memory', 'memory_write', 'memory_recall', 'memory_forget'])
+    assert.deepEqual(state.json.toolNames, ['memory_llm', 'memory_llm_write', 'memory_llm_recall', 'memory_llm_forget'])
     assert.equal(state.json.store.total, 0)
     assert.equal(state.json.inbox, 0)
 
-    const memory = defs.get('memory')
+    const memory = defs.get('memory_llm')
     const written = await memory.execute({
       action: 'write',
       text: '记住：星图发布前必须完成全量回归测试，并保留失败与修复记录。',
@@ -164,7 +164,7 @@ test('宿主工具与面板 API 全链路：写入、只读召回、人工采用
     // 非本机来源必须被拒，API 不应把数据暴露给远端。
     const forbidden = await new Promise((resolve, reject) => {
       const req = Readable.from([])
-      req.method = 'GET'; req.url = '/starmap/api/state'; req.headers = {}; req.socket = { remoteAddress: '192.0.2.10' }
+      req.method = 'GET'; req.url = '/starmap-llm/api/state'; req.headers = {}; req.socket = { remoteAddress: '192.0.2.10' }
       api('/state').handler(req, { writeHead(code) { this.code = code }, end(text) { try { resolve({ status: this.code, json: JSON.parse(text) }) } catch (e) { reject(e) } } })
     })
     assert.equal(forbidden.status, 403)

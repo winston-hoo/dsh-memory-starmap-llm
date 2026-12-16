@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const ROOT = join(homedir(), '.dsh', 'plugins-data', 'memory-starmap')
+const ROOT = join(homedir(), '.dsh', 'plugins-data', 'memory-starmap-llm')
 const FILE = join(ROOT, 'config.json')
 
 export const CONFIG_FILE = FILE

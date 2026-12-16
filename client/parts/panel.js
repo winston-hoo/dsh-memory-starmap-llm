@@ -1,7 +1,7 @@
 // 面板：顶部标签（星图 / 记忆库 / 设置）+ 各页。
 // 依赖外层 build 注入：React、h、useState 等、StarMap、StarMapCss。
 
-const API = '/starmap/api'
+const API = '/starmap-llm/api'
 
 const get = (path) => fetch(API + path, { cache: 'no-store' })
   .then((r) => r.json())
@@ -421,7 +421,7 @@ function SettingsPage({ toast, onChanged }) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'memory-starmap-' + new Date().toISOString().slice(0, 10) + '.json'
+    a.download = 'memory-starmap-llm-' + new Date().toISOString().slice(0, 10) + '.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 3000)
     toast(`已导出 ${r.items.length} 条`, 'ok')
@@ -581,7 +581,7 @@ function Page() {
     toastNode,
     h('div', { className: 'ms-head' },
       h('div', null,
-        h('h2', null, '记忆星图'),
+        h('h2', null, '记忆星图 · 模型版'),
         h('p', null, '把会话与知识沉淀成星：亮的是常想起的，灰的是当时的情形，位置按结构与时间两种看法。')
       ),
       h('div', { className: 'ms-headright' }, h(Tab, {

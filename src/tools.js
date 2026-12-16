@@ -1,4 +1,5 @@
-// 交给模型的记忆工具。收敛成一个 `memory`，旧名（memory_write/recall/forget）继续可用。
+// 交给模型的记忆工具（模型语义抽取版独立命名，避免与规则版同机冲突）。
+// 收敛成一个 `memory_llm`，薄壳兼容名 memory_llm_write / memory_llm_recall / memory_llm_forget。
 //
 // 检索：BM25（倒排索引）→ 时间衰减 → 结果预算。三条硬规矩：
 //   1) 宁可少给，不给错的：弱匹配门槛没过就不进榜，一条强命中都没有才宽松兜底
@@ -326,9 +327,9 @@ function push(offs, tools, def) {
 
 /** 把 action 归一化：兼容老的三个工具名。 */
 function normalizeAction(args, toolName) {
-  if (toolName === 'memory_write') return 'write'
-  if (toolName === 'memory_recall') return 'recall'
-  if (toolName === 'memory_forget') return 'forget'
+  if (toolName === 'memory_llm_write') return 'write'
+  if (toolName === 'memory_llm_recall') return 'recall'
+  if (toolName === 'memory_llm_forget') return 'forget'
   const a = String(args?.action || '').trim().toLowerCase()
   if (a) return a
   if (Array.isArray(args?.ids) && args.ids.length) return 'used'
@@ -371,7 +372,7 @@ export function registerTools(tools, { getStore, getCwd, cfg, getIndex = () => n
   }
 
   const mainDef = {
-    name: 'memory',
+    name: 'memory_llm',
     description:
       '本机长期记忆库（纯本地）。action=write 记用户明确给出/确认的事实（含 topics/scope）；recall 只读检索；used 标记本轮真正采用/纠错的条目；get 取一条；inbox 审核自动捕获候选；resolve 标记过时/被推翻/回滚；forget 休眠归档；recover 压缩后取回现场；stats 统计。',
     parameters: SCHEMA,
@@ -421,7 +422,7 @@ export function registerTools(tools, { getStore, getCwd, cfg, getIndex = () => n
         const list = listCandidates(store, status).slice(-20).reverse()
         return {
           ok: true, count: list.length, candidates: list.map((c) => ({ id: c.id, confidence: c.confidence, reasons: c.reasons, at: c.at, text: redact(c.item?.text || ''), sessionId: c.sessionId })),
-          text: list.length ? `待审核候选 ${list.length} 条（最近优先）：\n` + list.map((c, i) => `${i + 1}. [${c.id}] 置信度 ${c.confidence}｜${redact(c.item?.text || '')}${c.reasons?.length ? `\n   原因：${c.reasons.join('；')}` : ''}`).join('\n') + '\n用 memory action=inbox mode=accept/reject id=<候选id>；接收时可同时 text/topics/region 修正。' : '收件箱是空的。',
+          text: list.length ? `待审核候选 ${list.length} 条（最近优先）：\n` + list.map((c, i) => `${i + 1}. [${c.id}] 置信度 ${c.confidence}｜${redact(c.item?.text || '')}${c.reasons?.length ? `\n   原因：${c.reasons.join('；')}` : ''}`).join('\n') + '\n用 memory_llm action=inbox mode=accept/reject id=<候选id>；接收时可同时 text/topics/region 修正。' : '收件箱是空的。',
         }
       }
 
@@ -521,27 +522,27 @@ export function registerTools(tools, { getStore, getCwd, cfg, getIndex = () => n
   // 老名字保留成薄壳，避免已装好的 profile 里旧调用直接失效
   const alias = (name, legacyAction) => push(offs, tools, {
     name,
-    description: `兼容入口，等价于 memory(action="${legacyAction}")。新代码请直接用 memory。`,
+    description: `兼容入口，等价于 memory_llm(action="${legacyAction}")。新代码请直接用 memory_llm。`,
     parameters: SCHEMA,
     output: { schema: { type: 'object', additionalProperties: true, properties: { text: { type: 'string' } } }, render: (_a, v) => [{ type: 'text', text: v.text || '完成' }] },
     async execute(args) {
       return mainDef.execute({ ...(args || {}), action: legacyAction })
     },
   })
-  alias('memory_write', 'write')
-  alias('memory_recall', 'recall')
-  alias('memory_forget', 'forget')
+  alias('memory_llm_write', 'write')
+  alias('memory_llm_recall', 'recall')
+  alias('memory_llm_forget', 'forget')
 
   return () => { for (const off of offs) { try { off() } catch {} } }
 }
 
 /** 系统提示里那段「何时用记忆」的说明。 */
 export const SYSTEM_PROMPT = [
-  '## 长期记忆（memory-starmap）',
+  '## 长期记忆（memory-starmap-llm · 模型语义版）',
   '',
   '你有一个纯本地的长期记忆库，跨会话保存用户的事实、偏好与结论。',
   '',
-  '- 用户说「记住 / 以后都 / 别再」或确认某条结论时，用 `memory` 的 action=write 记一条（一句话，别灌整段对话）；尽量带语义 topics（如记忆插件/LibreTV）和 scope（跨项目用 global）。',
+  '- 用户说「记住 / 以后都 / 别再」或确认某条结论时，用 `memory_llm` 的 action=write 记一条（一句话，别灌整段对话）；尽量带语义 topics（如记忆插件/LibreTV）和 scope（跨项目用 global）。',
   '- 开始新任务、需要用户偏好或项目背景、用户提到「之前说过」时，先 action=recall 查一次，再决定怎么答。',
   '- 召回结果只是参考、且不计使用；只把本轮确实影响判断/纠错的条目用 action=used ids=[...] 标记，被纠正的旧条目用 action=resolve mode=outdated。',
   '- 自动捕获的模糊内容会进入收件箱：用户说「记一下/确认」时 action=inbox 查看并 accept；用户否定时 reject。',

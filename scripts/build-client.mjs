@@ -45,10 +45,10 @@ const probeApply = probe
 `
   : ''
 
-const out = `// dsh-memory-starmap · 浏览器端（单文件，构建产物，勿手改）
+const out = `// dsh-memory-starmap-llm · 浏览器端（单文件，构建产物，勿手改）
 // 由 scripts/build-client.mjs 从 client/parts/ 生成。
 window.__ModuleLoader__.load({
-  id: 'dsh-memory-starmap',
+  id: 'dsh-memory-starmap-llm',
   factory: (require) => {
     var module = { exports: {} }
     var exports = module.exports
@@ -56,7 +56,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef, useCallback, useMemo, Fragment } = React
     const h = React.createElement
     const inject = ['slots']
-    const PANEL_ID = 'memory-starmap'
+    const PANEL_ID = 'memory-starmap-llm'
     const StarMapCss = \`${css}\`
     ${probeCode}
 
@@ -74,7 +74,7 @@ ${panel}
       ${probeApply}
       if (slots === undefined) return
       slots.inject('main', () => slots.register({ name: 'main', key: PANEL_ID }, Page))
-      slots.inject('sidebar.panellist', () => slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 21, label: () => '记忆星图' }, SideIcon))
+      slots.inject('sidebar.panellist', () => slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 22, label: () => '记忆星图 · 模型版' }, SideIcon))
     }
 
     exports.apply = apply

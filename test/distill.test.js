@@ -118,9 +118,9 @@ test('模型调用流：取 text-delta；max-tokens 截断后增大预算重试�
   assert.equal(seen[0].config.maxTokens, 1000)
   assert.equal(seen[1].config.maxTokens, 1500)
   assert.equal(seen[1].config.messages[0].role, 'user')
-  assert.equal(seen[1].config.messages[0].source.kind, 'memory-starmap')
+  assert.equal(seen[1].config.messages[0].source.kind, 'memory-starmap-llm')
   assert.match(seen[1].config.system, /长期记忆抽取器/)
-  assert.equal(seen[1].config.purpose, 'memory-starmap-distill')
+  assert.equal(seen[1].config.purpose, 'memory-starmap-llm-distill')
 })
 
 test('没有默认模型或流以 error 结束时显式失败', async () => {

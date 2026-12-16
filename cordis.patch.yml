@@ -1,6 +1,6 @@
 - insert:
-    - id: memory-starmap
-      name: dsh-memory-starmap
+    - id: memory-starmap-llm
+      name: dsh-memory-starmap-llm
       config:
         autoCapture: false
         backfillLimit: 200
